@@ -2,7 +2,19 @@
 
 import { useMemo, useState } from "react";
 
-const products = [
+type Product = {
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+  old: number;
+  rating: number;
+  reviews: number;
+  pos: string;
+  tag: string;
+};
+
+const products: Product[] = [
   { id: 1, name: "포레스트 차박 쉘터", category: "텐트·타프", price: 289000, old: 329000, rating: 4.9, reviews: 218, pos: "0% 0%", tag: "입문자 1위" },
   { id: 2, name: "리커버리 릴렉스 체어", category: "퍼니처", price: 79000, old: 99000, rating: 4.8, reviews: 164, pos: "100% 0%", tag: "주말 특가" },
   { id: 3, name: "모스 3WAY 랜턴", category: "조명", price: 49000, old: 59000, rating: 4.9, reviews: 302, pos: "0% 100%", tag: "재구매 1위" },
@@ -126,10 +138,10 @@ export default function Home() {
   );
 }
 
-function ProductSection({products, liked, setLiked, addCart, onMore}:{products:typeof products;liked:number[];setLiked:(v:number[])=>void;addCart:(id:number)=>void;onMore:()=>void}) {
+function ProductSection({products, liked, setLiked, addCart, onMore}:{products:Product[];liked:number[];setLiked:(v:number[])=>void;addCart:(id:number)=>void;onMore:()=>void}) {
   return <section className="products"><div className="sectionHead"><div><span className="eyebrow green">MOST LOVED</span><h2>처음 시작하는 분들이<br />가장 많이 고른 장비</h2></div><button className="textBtn" onClick={onMore}>전체 상품 보기 →</button></div><ProductGrid list={products} liked={liked} setLiked={setLiked} addCart={addCart} /></section>
 }
 
-function ProductGrid({list, liked, setLiked, addCart}:{list:typeof products;liked:number[];setLiked:(v:number[])=>void;addCart:(id:number)=>void}) {
+function ProductGrid({list, liked, setLiked, addCart}:{list:Product[];liked:number[];setLiked:(v:number[])=>void;addCart:(id:number)=>void}) {
   return <div className="productGrid">{list.map(p=><article className="productCard" key={p.id}><div className="productPhoto" style={{backgroundPosition:p.pos}}><span>{p.tag}</span><button aria-label={`${p.name} 찜하기`} onClick={()=>setLiked(liked.includes(p.id)?liked.filter(x=>x!==p.id):[...liked,p.id])}>{liked.includes(p.id)?"♥":"♡"}</button></div><small>{p.category}</small><h3>{p.name}</h3><div className="stars">★ {p.rating} <span>({p.reviews})</span></div><div className="price"><b>{won(p.price)}</b><del>{won(p.old)}</del></div><button className="addBtn" onClick={()=>addCart(p.id)}>장바구니 담기</button></article>)}</div>
 }
