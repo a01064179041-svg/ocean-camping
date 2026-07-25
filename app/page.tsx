@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { getOceanProducts } from "@/lib/supabase/products";
 
 type Product = {
   id: number;
@@ -24,6 +25,7 @@ const products: Product[] = [
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
 export default function Home() {
+  const [catalog, setCatalog] = useState<Product[]>(products);
   const [cart, setCart] = useState<number[]>([]);
   const [liked, setLiked] = useState<number[]>([]);
   const [view, setView] = useState<"home" | "shop" | "compare" | "track" | "admin">("home");
@@ -34,8 +36,14 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("추천순");
 
-  const cartTotal = useMemo(() => cart.reduce((sum, id) => sum + (products.find((p) => p.id === id)?.price ?? 0), 0), [cart]);
-  const filtered = products
+  useEffect(() => {
+    getOceanProducts().then((items) => {
+      if (items.length) setCatalog(items);
+    });
+  }, []);
+
+  const cartTotal = useMemo(() => cart.reduce((sum, id) => sum + (catalog.find((p) => p.id === id)?.price ?? 0), 0), [cart, catalog]);
+  const filtered = catalog
     .filter((p) => p.name.includes(search) || p.category.includes(search))
     .sort((a, b) => sort === "낮은 가격순" ? a.price - b.price : sort === "리뷰순" ? b.reviews - a.reviews : a.id - b.id);
 
@@ -98,10 +106,10 @@ export default function Home() {
 
         <section className="curation">
           <div className="curationCopy"><span className="eyebrow">OCEAN FIT™</span><h2>판매보다 먼저,<br />당신의 쉼을 설계합니다.</h2><p>15개 질문이 아니라 딱 3가지만 묻습니다. 차종, 함께 가는 사람, 원하는 캠핑 방식. 오션캠핑의 장비 큐레이터가 1,270개 조합 중 맞는 구성을 찾아드립니다.</p><ul><li><b>차종 호환 확인</b><span>설치·적재 크기를 한 번에</span></li><li><b>필수품 누락 방지</b><span>안전 장비까지 자동 체크</span></li><li><b>세트 자유 편집</b><span>이미 있는 장비는 빼고 구매</span></li></ul><button className="primary light" onClick={() => setQuiz(true)}>3분 맞춤 추천 시작</button></div>
-          <div className="fitCard"><div className="fitTop"><span>OCEAN FIT™ REPORT</span><b>민준님의 첫 차박 세트</b><small>SUV · 2인 · 봄/가을</small></div><div className="fitScore"><b>96</b><span>/ 100<small>차량·스타일 적합도</small></span></div><div className="miniProducts">{products.slice(0,3).map(p => <div key={p.id}><span className="miniPhoto" style={{backgroundPosition:p.pos}} /><p>{p.name}<b>{won(p.price)}</b></p><i>✓ 호환</i></div>)}</div><div className="fitSaving"><span>개별 구매보다</span><b>54,000원 절약</b></div></div>
+          <div className="fitCard"><div className="fitTop"><span>OCEAN FIT™ REPORT</span><b>민준님의 첫 차박 세트</b><small>SUV · 2인 · 봄/가을</small></div><div className="fitScore"><b>96</b><span>/ 100<small>차량·스타일 적합도</small></span></div><div className="miniProducts">{catalog.slice(0,3).map(p => <div key={p.id}><span className="miniPhoto" style={{backgroundPosition:p.pos}} /><p>{p.name}<b>{won(p.price)}</b></p><i>✓ 호환</i></div>)}</div><div className="fitSaving"><span>개별 구매보다</span><b>54,000원 절약</b></div></div>
         </section>
 
-        <ProductSection products={products} liked={liked} setLiked={setLiked} addCart={addCart} onMore={() => navigate("shop")} />
+        <ProductSection products={catalog} liked={liked} setLiked={setLiked} addCart={addCart} onMore={() => navigate("shop")} />
 
         <section className="authority">
           <div><span className="eyebrow">WHY OCEAN CAMPING</span><h2>좋다는 말 대신,<br />고르는 기준을 공개합니다.</h2><p>모든 제품은 입고 전 18개 항목의 실사용 테스트를 거칩니다. 원단 내수압부터 설치 시간, 차량 적재성, A/S 부품 공급까지 통과한 장비만 소개합니다.</p><button className="textBtn">18가지 검수 기준 보기 →</button></div>
@@ -124,7 +132,7 @@ export default function Home() {
       </>}
 
       {view === "shop" && <section className="subpage"><span className="eyebrow green">SHOP</span><h1>차박 장비 전체보기</h1><p>검수 기준을 통과한 장비만 모았습니다.</p><div className="filters"><input aria-label="상품 검색" value={search} onChange={e=>setSearch(e.target.value)} placeholder="텐트, 랜턴, 수납용품 검색" /><select aria-label="상품 정렬" value={sort} onChange={e=>setSort(e.target.value)}><option>추천순</option><option>낮은 가격순</option><option>리뷰순</option></select></div><ProductGrid list={filtered} liked={liked} setLiked={setLiked} addCart={addCart} /></section>}
-      {view === "compare" && <section className="subpage"><span className="eyebrow green">COMPARE</span><h1>나에게 맞는 장비 비교</h1><p>가격만 보지 말고 설치 시간과 차종 적합도까지 비교하세요.</p><div className="compareTable"><div className="compareHead"><b>비교 기준</b>{products.slice(0,3).map(p=><b key={p.id}>{p.name}</b>)}</div>{[["가격","289,000원","79,000원","49,000원"],["입문자 적합도","매우 높음","높음","매우 높음"],["설치 난이도","보통 · 15분","쉬움 · 1분","쉬움 · 즉시"],["무게","11.8kg","4.2kg","620g"],["평점","★ 4.9","★ 4.8","★ 4.9"]].map(r=><div key={r[0]}>{r.map((c,i)=><span key={c} className={i===0?"label":""}>{c}</span>)}</div>)}</div></section>}
+      {view === "compare" && <section className="subpage"><span className="eyebrow green">COMPARE</span><h1>나에게 맞는 장비 비교</h1><p>가격만 보지 말고 설치 시간과 차종 적합도까지 비교하세요.</p><div className="compareTable"><div className="compareHead"><b>비교 기준</b>{catalog.slice(0,3).map(p=><b key={p.id}>{p.name}</b>)}</div>{[["가격","289,000원","79,000원","49,000원"],["입문자 적합도","매우 높음","높음","매우 높음"],["설치 난이도","보통 · 15분","쉬움 · 1분","쉬움 · 즉시"],["무게","11.8kg","4.2kg","620g"],["평점","★ 4.9","★ 4.8","★ 4.9"]].map(r=><div key={r[0]}>{r.map((c,i)=><span key={c} className={i===0?"label":""}>{c}</span>)}</div>)}</div></section>}
       {view === "track" && <section className="subpage narrow"><span className="eyebrow green">DELIVERY</span><h1>배송 조회</h1><p>주문번호와 휴대폰 번호로 배송 현황을 확인하세요.</p><div className="formCard"><label>주문번호<input placeholder="예: OC20260725001" /></label><label>휴대폰 번호<input placeholder="010-0000-0000" /></label><button className="primary" onClick={()=>setToast("프로토타입: 배송 준비 중입니다")}>조회하기</button><div className="deliverySteps"><b className="done">주문 완료</b><b className="done">상품 준비</b><b>배송 시작</b><b>배송 완료</b></div></div></section>}
       {view === "admin" && <section className="subpage"><span className="eyebrow green">ADMIN DEMO</span><h1>오늘의 오션캠핑</h1><p>상품·재고·주문·리뷰를 한눈에 관리하는 운영자 화면입니다.</p><div className="stats"><article><span>오늘 주문</span><b>38건</b><small>어제보다 +12%</small></article><article><span>오늘 매출</span><b>₩4.82M</b><small>목표의 84%</small></article><article><span>배송 준비</span><b>17건</b><small>오후 2시 마감</small></article><article><span>재고 주의</span><b>3개</b><small>발주 필요</small></article></div><div className="adminTable"><b>최근 주문</b>{["OC-0725-038 · 김지현 · 포레스트 세트 · 결제완료","OC-0725-037 · 박민준 · 모스 랜턴 외 2건 · 상품준비","OC-0725-036 · 이서윤 · 릴렉스 체어 · 배송중"].map(x=><p key={x}>{x}<button>상세</button></p>)}</div></section>}
 
