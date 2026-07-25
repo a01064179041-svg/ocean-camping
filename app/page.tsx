@@ -1,0 +1,135 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+const products = [
+  { id: 1, name: "포레스트 차박 쉘터", category: "텐트·타프", price: 289000, old: 329000, rating: 4.9, reviews: 218, pos: "0% 0%", tag: "입문자 1위" },
+  { id: 2, name: "리커버리 릴렉스 체어", category: "퍼니처", price: 79000, old: 99000, rating: 4.8, reviews: 164, pos: "100% 0%", tag: "주말 특가" },
+  { id: 3, name: "모스 3WAY 랜턴", category: "조명", price: 49000, old: 59000, rating: 4.9, reviews: 302, pos: "0% 100%", tag: "재구매 1위" },
+  { id: 4, name: "트렁크핏 우드 박스", category: "수납", price: 69000, old: 89000, rating: 4.7, reviews: 97, pos: "100% 100%", tag: "차박 필수" },
+];
+
+const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
+
+export default function Home() {
+  const [cart, setCart] = useState<number[]>([]);
+  const [liked, setLiked] = useState<number[]>([]);
+  const [view, setView] = useState<"home" | "shop" | "compare" | "track" | "admin">("home");
+  const [quiz, setQuiz] = useState(false);
+  const [quizStep, setQuizStep] = useState(0);
+  const [toast, setToast] = useState("");
+  const [menu, setMenu] = useState(false);
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("추천순");
+
+  const cartTotal = useMemo(() => cart.reduce((sum, id) => sum + (products.find((p) => p.id === id)?.price ?? 0), 0), [cart]);
+  const filtered = products
+    .filter((p) => p.name.includes(search) || p.category.includes(search))
+    .sort((a, b) => sort === "낮은 가격순" ? a.price - b.price : sort === "리뷰순" ? b.reviews - a.reviews : a.id - b.id);
+
+  const addCart = (id: number) => {
+    setCart((v) => [...v, id]);
+    setToast("장바구니에 담았습니다");
+    window.setTimeout(() => setToast(""), 1600);
+  };
+
+  const navigate = (next: typeof view) => {
+    setView(next);
+    setMenu(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  return (
+    <main>
+      <div className="topbar">첫 구매 무료배송 · 오후 2시 이전 주문 시 오늘 출발</div>
+      <header className="header">
+        <button className="menuBtn" aria-label="메뉴 열기" onClick={() => setMenu(!menu)}>☰</button>
+        <button className="brand" onClick={() => navigate("home")}><span className="brandMark">O</span><span>OCEAN CAMPING<small>쉼을 준비하는 가장 쉬운 방법</small></span></button>
+        <nav className={menu ? "nav open" : "nav"}>
+          <button onClick={() => navigate("shop")}>전체 상품</button>
+          <button onClick={() => setQuiz(true)}>맞춤 추천</button>
+          <button onClick={() => navigate("compare")}>상품 비교</button>
+          <button onClick={() => navigate("track")}>배송 조회</button>
+          <button onClick={() => navigate("admin")}>관리자 데모</button>
+        </nav>
+        <div className="headerActions"><button aria-label="검색" onClick={() => navigate("shop")}>⌕</button><button aria-label="찜">♡<b>{liked.length}</b></button><button className="cartBtn" onClick={() => document.getElementById("cart")?.scrollIntoView({ behavior: "smooth" })}>장바구니 <b>{cart.length}</b></button></div>
+      </header>
+
+      {view === "home" && <>
+        <section className="hero">
+          <img src="/ocean-hero.png" alt="고요한 숲과 호숫가의 오션캠핑 차박 사이트" />
+          <div className="heroShade" />
+          <div className="heroCopy">
+            <span className="eyebrow">CAR CAMPING CURATION</span>
+            <h1>이번 주말,<br />무엇을 살지 말고<br /><em>어떻게 쉴지</em> 고르세요.</h1>
+            <p>차종·인원·계절만 알려주시면 실패 없는 차박 장비를 3분 안에 맞춰드립니다.</p>
+            <div className="heroBtns"><button className="primary" onClick={() => setQuiz(true)}>내 차박 세트 찾기 <span>→</span></button><button className="ghost" onClick={() => navigate("shop")}>베스트 상품 보기</button></div>
+            <div className="heroProof"><span>✓ 30일 무료 반품</span><span>✓ 장비 상담 10년+</span><span>✓ 누적 후기 8,420건</span></div>
+          </div>
+          <div className="heroRating"><b>4.9</b><span>★★★★★<small>구매 고객 만족도</small></span></div>
+        </section>
+
+        <section className="trustStrip">
+          <div><b>42,800+</b><span>누적 주문</span></div><div><b>96.4%</b><span>추천 세트 만족도</span></div><div><b>4.9 / 5</b><span>실구매 리뷰 평점</span></div><div><b>평균 38초</b><span>상담 첫 응답</span></div>
+          <p>※ 현재 화면의 수치는 프로토타입용 예시 데이터입니다.</p>
+        </section>
+
+        <section className="problem">
+          <span className="eyebrow green">처음이라 막막하셨죠?</span>
+          <h2>차박은 장비가 많아서가 아니라,<br /><em>내 차에 맞아야</em> 편안합니다.</h2>
+          <div className="problemGrid">
+            <article><span>01</span><b>차에 들어갈까?</b><p>차종별 적재 크기와 설치 호환성을 먼저 확인합니다.</p></article>
+            <article><span>02</span><b>뭘 빼먹었지?</b><p>수면·조명·취사·안전까지 전문가 체크리스트로 챙깁니다.</p></article>
+            <article><span>03</span><b>괜히 비싸게 사나?</b><p>예산 안에서 꼭 필요한 장비부터 우선순위를 정합니다.</p></article>
+          </div>
+        </section>
+
+        <section className="curation">
+          <div className="curationCopy"><span className="eyebrow">OCEAN FIT™</span><h2>판매보다 먼저,<br />당신의 쉼을 설계합니다.</h2><p>15개 질문이 아니라 딱 3가지만 묻습니다. 차종, 함께 가는 사람, 원하는 캠핑 방식. 오션캠핑의 장비 큐레이터가 1,270개 조합 중 맞는 구성을 찾아드립니다.</p><ul><li><b>차종 호환 확인</b><span>설치·적재 크기를 한 번에</span></li><li><b>필수품 누락 방지</b><span>안전 장비까지 자동 체크</span></li><li><b>세트 자유 편집</b><span>이미 있는 장비는 빼고 구매</span></li></ul><button className="primary light" onClick={() => setQuiz(true)}>3분 맞춤 추천 시작</button></div>
+          <div className="fitCard"><div className="fitTop"><span>OCEAN FIT™ REPORT</span><b>민준님의 첫 차박 세트</b><small>SUV · 2인 · 봄/가을</small></div><div className="fitScore"><b>96</b><span>/ 100<small>차량·스타일 적합도</small></span></div><div className="miniProducts">{products.slice(0,3).map(p => <div key={p.id}><span className="miniPhoto" style={{backgroundPosition:p.pos}} /><p>{p.name}<b>{won(p.price)}</b></p><i>✓ 호환</i></div>)}</div><div className="fitSaving"><span>개별 구매보다</span><b>54,000원 절약</b></div></div>
+        </section>
+
+        <ProductSection products={products} liked={liked} setLiked={setLiked} addCart={addCart} onMore={() => navigate("shop")} />
+
+        <section className="authority">
+          <div><span className="eyebrow">WHY OCEAN CAMPING</span><h2>좋다는 말 대신,<br />고르는 기준을 공개합니다.</h2><p>모든 제품은 입고 전 18개 항목의 실사용 테스트를 거칩니다. 원단 내수압부터 설치 시간, 차량 적재성, A/S 부품 공급까지 통과한 장비만 소개합니다.</p><button className="textBtn">18가지 검수 기준 보기 →</button></div>
+          <div className="testReport"><header><b>PRODUCT TEST REPORT</b><span>OC-LT-0241</span></header><h3>모스 3WAY 랜턴</h3>{["연속 점등 72시간","생활 방수 IPX4","1m 낙하 테스트","배터리 안전 검사"].map((x,i)=><p key={x}><span>0{i+1}</span>{x}<b>PASS</b></p>)}<footer>검수 담당 장비 큐레이터 강현우 · 2026.07</footer></div>
+        </section>
+
+        <section className="reviews">
+          <span className="eyebrow green">REAL CAMPERS’ STORIES</span><h2>첫 차박의 걱정이<br />다음 주말의 기다림으로.</h2>
+          <div className="reviewGrid">
+            <article><span>★★★★★</span><blockquote>“소렌토에 맞는지 고민만 일주일 했는데, 추천받은 세트가 트렁크에 정말 딱 들어갔어요.”</blockquote><b>김지현 · 포레스트 스타터 세트 구매</b><small>실구매 인증 · 2주 사용</small></article>
+            <article className="featureReview"><div className="reviewPhoto" /><span>★★★★★</span><blockquote>“설치 순서 카드까지 들어 있어서 둘이 20분 만에 끝냈어요. 밤에 누워 있으니 왜 다들 차박하는지 알겠더라고요.”</blockquote><b>이도윤 · SUV 2인 세트 구매</b><small>실구매 인증 · 사진 후기</small></article>
+            <article><span>★★★★★</span><blockquote>“불필요한 건 빼도 된다는 점이 좋았습니다. 상담에서 예산을 먼저 지켜주니 믿음이 갔어요.”</blockquote><b>박서연 · 맞춤 구성 구매</b><small>실구매 인증 · 1개월 사용</small></article>
+          </div>
+          <p className="prototypeNote">※ 후기는 서비스 구조를 보여주기 위한 가상 예시입니다. 실제 운영 시 검증된 구매 후기만 노출합니다.</p>
+        </section>
+
+        <section className="guarantee"><span>30</span><div><span className="eyebrow">OCEAN REST GUARANTEE</span><h2>집에서 펼쳐보고 결정하세요.</h2><p>처음이라 선택이 틀릴까 걱정하지 마세요. 미사용 제품은 수령 후 30일 내 무료로 반품할 수 있습니다.</p></div><ul><li>✓ 첫 구매 무료배송</li><li>✓ 1년 무상 A/S</li><li>✓ 부품 5년 보유</li></ul></section>
+
+        <section className="finalCta"><span className="eyebrow">READY TO REST?</span><h2>잘 쉬는 주말은,<br />잘 고른 장비에서 시작됩니다.</h2><p>오늘 내 차에 맞는 첫 차박 세트를 확인해보세요.</p><button className="primary" onClick={() => setQuiz(true)}>내 차박 세트 무료로 찾기 →</button><small>회원가입 없이 추천 결과를 바로 확인할 수 있어요.</small></section>
+      </>}
+
+      {view === "shop" && <section className="subpage"><span className="eyebrow green">SHOP</span><h1>차박 장비 전체보기</h1><p>검수 기준을 통과한 장비만 모았습니다.</p><div className="filters"><input aria-label="상품 검색" value={search} onChange={e=>setSearch(e.target.value)} placeholder="텐트, 랜턴, 수납용품 검색" /><select aria-label="상품 정렬" value={sort} onChange={e=>setSort(e.target.value)}><option>추천순</option><option>낮은 가격순</option><option>리뷰순</option></select></div><ProductGrid list={filtered} liked={liked} setLiked={setLiked} addCart={addCart} /></section>}
+      {view === "compare" && <section className="subpage"><span className="eyebrow green">COMPARE</span><h1>나에게 맞는 장비 비교</h1><p>가격만 보지 말고 설치 시간과 차종 적합도까지 비교하세요.</p><div className="compareTable"><div className="compareHead"><b>비교 기준</b>{products.slice(0,3).map(p=><b key={p.id}>{p.name}</b>)}</div>{[["가격","289,000원","79,000원","49,000원"],["입문자 적합도","매우 높음","높음","매우 높음"],["설치 난이도","보통 · 15분","쉬움 · 1분","쉬움 · 즉시"],["무게","11.8kg","4.2kg","620g"],["평점","★ 4.9","★ 4.8","★ 4.9"]].map(r=><div key={r[0]}>{r.map((c,i)=><span key={c} className={i===0?"label":""}>{c}</span>)}</div>)}</div></section>}
+      {view === "track" && <section className="subpage narrow"><span className="eyebrow green">DELIVERY</span><h1>배송 조회</h1><p>주문번호와 휴대폰 번호로 배송 현황을 확인하세요.</p><div className="formCard"><label>주문번호<input placeholder="예: OC20260725001" /></label><label>휴대폰 번호<input placeholder="010-0000-0000" /></label><button className="primary" onClick={()=>setToast("프로토타입: 배송 준비 중입니다")}>조회하기</button><div className="deliverySteps"><b className="done">주문 완료</b><b className="done">상품 준비</b><b>배송 시작</b><b>배송 완료</b></div></div></section>}
+      {view === "admin" && <section className="subpage"><span className="eyebrow green">ADMIN DEMO</span><h1>오늘의 오션캠핑</h1><p>상품·재고·주문·리뷰를 한눈에 관리하는 운영자 화면입니다.</p><div className="stats"><article><span>오늘 주문</span><b>38건</b><small>어제보다 +12%</small></article><article><span>오늘 매출</span><b>₩4.82M</b><small>목표의 84%</small></article><article><span>배송 준비</span><b>17건</b><small>오후 2시 마감</small></article><article><span>재고 주의</span><b>3개</b><small>발주 필요</small></article></div><div className="adminTable"><b>최근 주문</b>{["OC-0725-038 · 김지현 · 포레스트 세트 · 결제완료","OC-0725-037 · 박민준 · 모스 랜턴 외 2건 · 상품준비","OC-0725-036 · 이서윤 · 릴렉스 체어 · 배송중"].map(x=><p key={x}>{x}<button>상세</button></p>)}</div></section>}
+
+      <section id="cart" className={cart.length ? "cartDrawer visible" : "cartDrawer"}><div><b>장바구니 {cart.length}</b><span>{won(cartTotal)}</span><button onClick={()=>setCart([])}>비우기</button><button className="checkout" onClick={()=>setToast("프로토타입: 결제 화면으로 이동합니다")}>주문하기</button></div></section>
+
+      {quiz && <div className="modalBackdrop" onClick={()=>setQuiz(false)}><div className="quizModal" onClick={e=>e.stopPropagation()}><button className="close" aria-label="닫기" onClick={()=>setQuiz(false)}>×</button>{quizStep < 3 ? <><span className="eyebrow green">OCEAN FIT™ · {quizStep+1}/3</span><h2>{["어떤 차와 함께 떠나시나요?","누구와 함께 쉬고 싶나요?","가장 원하는 캠핑은 무엇인가요?"][quizStep]}</h2><div className="quizOptions">{[["SUV","승용차","경차·소형 SUV"],["혼자","둘이","아이와 가족"],["숙면과 휴식","요리와 대화","가볍고 빠르게"]][quizStep].map(x=><button key={x} onClick={()=>setQuizStep(quizStep+1)}>{x}<span>→</span></button>)}</div><div className="progress"><i style={{width:`${(quizStep+1)*33}%`}} /></div></> : <><span className="eyebrow green">YOUR OCEAN FIT</span><h2>편안한 2인 차박 세트를 찾았어요.</h2><div className="resultScore"><b>96</b><span>점 적합</span></div><p>SUV 적재 크기와 휴식 중심 스타일에 맞춰 설치가 간단하고 수면 공간이 넓은 구성입니다.</p><button className="primary" onClick={()=>{setCart([1,3,4]);setQuiz(false);setQuizStep(0)}}>추천 세트 담기 · 407,000원</button><button className="textBtn" onClick={()=>setQuizStep(0)}>다시 진단하기</button></>}</div></div>}
+      {toast && <div className="toast">✓ {toast}</div>}
+
+      <footer><div className="footerBrand"><b>OCEAN CAMPING</b><p>지친 일상에서 한 걸음 멀어져<br />자연 속의 깊은 쉼을 준비합니다.</p></div><div><b>쇼핑</b><a>전체 상품</a><a>맞춤 추천</a><a>세트 상품</a><a>베스트</a></div><div><b>고객 지원</b><a>배송 조회</a><a>교환·반품</a><a>제품 A/S</a><a>카카오 상담</a></div><div><b>고객센터</b><strong>1660-0507</strong><span>평일 10:00–17:00</span><span>점심 12:30–13:30</span></div><small>© 2026 OCEAN CAMPING. Prototype concept. 사업자·통신판매업 정보는 실제 운영 전 등록이 필요합니다.</small></footer>
+    </main>
+  );
+}
+
+function ProductSection({products, liked, setLiked, addCart, onMore}:{products:typeof products;liked:number[];setLiked:(v:number[])=>void;addCart:(id:number)=>void;onMore:()=>void}) {
+  return <section className="products"><div className="sectionHead"><div><span className="eyebrow green">MOST LOVED</span><h2>처음 시작하는 분들이<br />가장 많이 고른 장비</h2></div><button className="textBtn" onClick={onMore}>전체 상품 보기 →</button></div><ProductGrid list={products} liked={liked} setLiked={setLiked} addCart={addCart} /></section>
+}
+
+function ProductGrid({list, liked, setLiked, addCart}:{list:typeof products;liked:number[];setLiked:(v:number[])=>void;addCart:(id:number)=>void}) {
+  return <div className="productGrid">{list.map(p=><article className="productCard" key={p.id}><div className="productPhoto" style={{backgroundPosition:p.pos}}><span>{p.tag}</span><button aria-label={`${p.name} 찜하기`} onClick={()=>setLiked(liked.includes(p.id)?liked.filter(x=>x!==p.id):[...liked,p.id])}>{liked.includes(p.id)?"♥":"♡"}</button></div><small>{p.category}</small><h3>{p.name}</h3><div className="stars">★ {p.rating} <span>({p.reviews})</span></div><div className="price"><b>{won(p.price)}</b><del>{won(p.old)}</del></div><button className="addBtn" onClick={()=>addCart(p.id)}>장바구니 담기</button></article>)}</div>
+}
