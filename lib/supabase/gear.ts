@@ -10,6 +10,11 @@ export type CampingGearItem = {
   is_consumable: boolean;
   notes: string | null;
   source_url: string | null;
+  image_url: string | null;
+  image_source_url: string | null;
+  image_attribution: string | null;
+  image_license: string | null;
+  image_match_type: "item" | "category" | null;
 };
 
 export async function getCampingGearCatalog() {
@@ -18,7 +23,7 @@ export async function getCampingGearCatalog() {
 
   const { data, error } = await supabase
     .from("camping_gear_catalog")
-    .select("gear_id,major_category,subcategory,item_name_ko,essential_level,camping_styles,is_consumable,notes,source_url")
+    .select("gear_id,major_category,subcategory,item_name_ko,essential_level,camping_styles,is_consumable,notes,source_url,image_url,image_source_url,image_attribution,image_license,image_match_type")
     .order("major_category")
     .order("subcategory")
     .order("gear_id");
