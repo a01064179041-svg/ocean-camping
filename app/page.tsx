@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { getOceanProducts } from "@/lib/supabase/products";
+import { getCampingGearCatalog, type CampingGearItem } from "@/lib/supabase/gear";
 
 type Product = {
   id: number;
@@ -27,26 +28,39 @@ const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
 export default function Home() {
   const [catalog, setCatalog] = useState<Product[]>(products);
+  const [gearCatalog, setGearCatalog] = useState<CampingGearItem[]>([]);
   const [cart, setCart] = useState<number[]>([]);
   const [liked, setLiked] = useState<number[]>([]);
-  const [view, setView] = useState<"home" | "shop" | "compare" | "track" | "admin">("home");
+  const [view, setView] = useState<"home" | "shop" | "catalog" | "compare" | "track" | "admin">("home");
   const [quiz, setQuiz] = useState(false);
   const [quizStep, setQuizStep] = useState(0);
   const [toast, setToast] = useState("");
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("추천순");
+  const [gearCategory, setGearCategory] = useState("전체");
+  const [gearLevel, setGearLevel] = useState("전체");
+  const [gearStyle, setGearStyle] = useState("전체");
 
   useEffect(() => {
     getOceanProducts().then((items) => {
       if (items.length) setCatalog(items);
     });
+    getCampingGearCatalog().then(setGearCatalog);
   }, []);
 
   const cartTotal = useMemo(() => cart.reduce((sum, id) => sum + (catalog.find((p) => p.id === id)?.price ?? 0), 0), [cart, catalog]);
   const filtered = catalog
     .filter((p) => p.name.includes(search) || p.category.includes(search))
     .sort((a, b) => sort === "낮은 가격순" ? a.price - b.price : sort === "리뷰순" ? b.reviews - a.reviews : a.id - b.id);
+  const gearCategories = useMemo(() => [...new Set(gearCatalog.map((item) => item.major_category))], [gearCatalog]);
+  const filteredGear = useMemo(() => gearCatalog.filter((item) => {
+    const matchesSearch = !search || [item.item_name_ko, item.major_category, item.subcategory].some((value) => value.includes(search));
+    const matchesCategory = gearCategory === "전체" || item.major_category === gearCategory;
+    const matchesLevel = gearLevel === "전체" || item.essential_level === gearLevel;
+    const matchesStyle = gearStyle === "전체" || item.camping_styles === "전체" || item.camping_styles === gearStyle;
+    return matchesSearch && matchesCategory && matchesLevel && matchesStyle;
+  }), [gearCatalog, search, gearCategory, gearLevel, gearStyle]);
 
   const addCart = (id: number) => {
     setCart((v) => [...v, id]);
@@ -67,7 +81,7 @@ export default function Home() {
         <div className="headerMain">
         <button className="menuBtn" aria-label="메뉴 열기" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰</button>
         <button className="brand" onClick={() => navigate("home")}><span className="brandMark">O</span><span>OCEAN CAMPING<small>쉼을 준비하는 가장 쉬운 방법</small></span></button>
-        <form className="globalSearch" onSubmit={(e)=>{e.preventDefault();navigate("shop")}}>
+        <form className="globalSearch" onSubmit={(e)=>{e.preventDefault();navigate("catalog")}}>
           <select aria-label="검색 카테고리"><option>전체</option><option>텐트·타프</option><option>수면</option><option>조명</option><option>수납</option></select>
           <input aria-label="통합 상품 검색" value={search} onChange={e=>setSearch(e.target.value)} placeholder="차박 의자, 2인 침낭처럼 검색해보세요" />
           <button type="submit" aria-label="검색">⌕</button>
@@ -76,6 +90,7 @@ export default function Home() {
         </div>
         <nav className={menu ? "nav open" : "nav"}>
           <button onClick={() => navigate("shop")}>전체 상품</button>
+          <button onClick={() => navigate("catalog")}>장비 종류 <span className="navCount">{gearCatalog.length || 273}</span></button>
           <button onClick={() => setQuiz(true)}>맞춤 추천</button>
           <button onClick={() => navigate("compare")}>상품 비교</button>
           <button onClick={() => navigate("track")}>배송 조회</button>
@@ -85,7 +100,7 @@ export default function Home() {
 
       {view === "home" && <>
         <section className="quickCategories" aria-label="빠른 카테고리">
-          {[["⌂","차박 입문"],["▰","텐트·타프"],["☾","수면"],["♨","취사"],["▣","수납"],["✦","조명"],["♧","퍼니처"],["☀","계절용품"]].map(([icon,label])=><button key={label} onClick={()=>navigate("shop")}><span>{icon}</span>{label}</button>)}
+          {[["⌂","차박/RV"],["▰","주거/쉘터"],["☾","수면/침구"],["♨","주방/조리"],["▣","수납/정리"],["✦","조명"],["♧","가구"],["☀","날씨/해충/자외선"]].map(([icon,label])=><button key={label} onClick={()=>{setGearCategory(label);navigate("catalog")}}><span>{icon}</span>{label}</button>)}
         </section>
         <section className="hero">
           <Image src="/ocean-hero.png" alt="고요한 숲과 호숫가의 오션캠핑 차박 사이트" fill priority sizes="(max-width: 767px) 100vw, 1068px" />
@@ -143,6 +158,7 @@ export default function Home() {
       </>}
 
       {view === "shop" && <section className="subpage"><span className="eyebrow green">SHOP</span><h1>차박 장비 전체보기</h1><p>검수 기준을 통과한 장비만 모았습니다.</p><div className="filters"><input aria-label="상품 검색" value={search} onChange={e=>setSearch(e.target.value)} placeholder="텐트, 랜턴, 수납용품 검색" /><select aria-label="상품 정렬" value={sort} onChange={e=>setSort(e.target.value)}><option>추천순</option><option>낮은 가격순</option><option>리뷰순</option></select></div><ProductGrid list={filtered} liked={liked} setLiked={setLiked} addCart={addCart} /></section>}
+      {view === "catalog" && <section className="subpage gearPage"><span className="eyebrow green">GEAR DATABASE</span><div className="gearTitle"><div><h1>캠핑 장비 종류</h1><p>캠핑을 준비할 때 필요한 장비 {gearCatalog.length || 273}가지를 용도와 스타일별로 살펴보세요.</p></div><div className="gearSummary"><b>{filteredGear.length}</b><span>검색 결과</span></div></div><div className="gearFilters"><input aria-label="장비 종류 검색" value={search} onChange={e=>setSearch(e.target.value)} placeholder="장비 이름 또는 소분류 검색" /><select aria-label="대분류" value={gearCategory} onChange={e=>setGearCategory(e.target.value)}><option>전체</option>{gearCategories.map(category=><option key={category}>{category}</option>)}</select><select aria-label="필수도" value={gearLevel} onChange={e=>setGearLevel(e.target.value)}><option>전체</option><option>필수</option><option>권장</option><option>선택</option></select><select aria-label="캠핑 스타일" value={gearStyle} onChange={e=>setGearStyle(e.target.value)}><option>전체</option><option>차박</option><option>RV</option><option>백패킹</option><option>겨울캠핑</option><option>여름캠핑</option></select><button onClick={()=>{setSearch("");setGearCategory("전체");setGearLevel("전체");setGearStyle("전체")}}>필터 초기화</button></div>{gearCatalog.length===0?<div className="gearEmpty"><b>장비 데이터를 불러오는 중입니다.</b><span>잠시 후 자동으로 목록이 표시됩니다.</span></div>:filteredGear.length===0?<div className="gearEmpty"><b>조건에 맞는 장비가 없습니다.</b><span>검색어나 필터를 변경해보세요.</span></div>:<div className="gearGrid">{filteredGear.map(item=><article className="gearCard" key={item.gear_id}><div className="gearMeta"><span className={`level level-${item.essential_level}`}>{item.essential_level}</span>{item.is_consumable&&<span className="consumable">소모품</span>}</div><small>{item.major_category} · {item.subcategory}</small><h2>{item.item_name_ko}</h2><div className="gearStyle">{item.camping_styles === "전체" ? "모든 캠핑 스타일" : `${item.camping_styles} 추천`}</div>{item.notes&&<p>{item.notes}</p>}</article>)}</div>}</section>}
       {view === "compare" && <section className="subpage"><span className="eyebrow green">COMPARE</span><h1>나에게 맞는 장비 비교</h1><p>가격만 보지 말고 설치 시간과 차종 적합도까지 비교하세요.</p><div className="compareTable"><div className="compareHead"><b>비교 기준</b>{catalog.slice(0,3).map(p=><b key={p.id}>{p.name}</b>)}</div>{[["가격","289,000원","79,000원","49,000원"],["입문자 적합도","매우 높음","높음","매우 높음"],["설치 난이도","보통 · 15분","쉬움 · 1분","쉬움 · 즉시"],["무게","11.8kg","4.2kg","620g"],["평점","★ 4.9","★ 4.8","★ 4.9"]].map(r=><div key={r[0]}>{r.map((c,i)=><span key={c} className={i===0?"label":""}>{c}</span>)}</div>)}</div></section>}
       {view === "track" && <section className="subpage narrow"><span className="eyebrow green">DELIVERY</span><h1>배송 조회</h1><p>주문번호와 휴대폰 번호로 배송 현황을 확인하세요.</p><div className="formCard"><label>주문번호<input placeholder="예: OC20260725001" /></label><label>휴대폰 번호<input placeholder="010-0000-0000" /></label><button className="primary" onClick={()=>setToast("프로토타입: 배송 준비 중입니다")}>조회하기</button><div className="deliverySteps"><b className="done">주문 완료</b><b className="done">상품 준비</b><b>배송 시작</b><b>배송 완료</b></div></div></section>}
       {view === "admin" && <section className="subpage"><span className="eyebrow green">ADMIN DEMO</span><h1>오늘의 오션캠핑</h1><p>상품·재고·주문·리뷰를 한눈에 관리하는 운영자 화면입니다.</p><div className="stats"><article><span>오늘 주문</span><b>38건</b><small>어제보다 +12%</small></article><article><span>오늘 매출</span><b>₩4.82M</b><small>목표의 84%</small></article><article><span>배송 준비</span><b>17건</b><small>오후 2시 마감</small></article><article><span>재고 주의</span><b>3개</b><small>발주 필요</small></article></div><div className="adminTable"><b>최근 주문</b>{["OC-0725-038 · 김지현 · 포레스트 세트 · 결제완료","OC-0725-037 · 박민준 · 모스 랜턴 외 2건 · 상품준비","OC-0725-036 · 이서윤 · 릴렉스 체어 · 배송중"].map(x=><p key={x}>{x}<button>상세</button></p>)}</div></section>}
