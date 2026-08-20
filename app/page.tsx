@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { getOceanProducts } from "@/lib/supabase/products";
 
 type Product = {
@@ -63,8 +64,16 @@ export default function Home() {
     <main>
       <div className="topbar">첫 구매 무료배송 · 오후 2시 이전 주문 시 오늘 출발</div>
       <header className="header">
-        <button className="menuBtn" aria-label="메뉴 열기" onClick={() => setMenu(!menu)}>☰</button>
+        <div className="headerMain">
+        <button className="menuBtn" aria-label="메뉴 열기" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰</button>
         <button className="brand" onClick={() => navigate("home")}><span className="brandMark">O</span><span>OCEAN CAMPING<small>쉼을 준비하는 가장 쉬운 방법</small></span></button>
+        <form className="globalSearch" onSubmit={(e)=>{e.preventDefault();navigate("shop")}}>
+          <select aria-label="검색 카테고리"><option>전체</option><option>텐트·타프</option><option>수면</option><option>조명</option><option>수납</option></select>
+          <input aria-label="통합 상품 검색" value={search} onChange={e=>setSearch(e.target.value)} placeholder="차박 의자, 2인 침낭처럼 검색해보세요" />
+          <button type="submit" aria-label="검색">⌕</button>
+        </form>
+        <div className="headerActions"><button aria-label="찜 목록">♡<b>{liked.length}</b><span>찜</span></button><button className="cartBtn" onClick={() => document.getElementById("cart")?.scrollIntoView({ behavior: "smooth" })}>장바구니 <b>{cart.length}</b></button></div>
+        </div>
         <nav className={menu ? "nav open" : "nav"}>
           <button onClick={() => navigate("shop")}>전체 상품</button>
           <button onClick={() => setQuiz(true)}>맞춤 추천</button>
@@ -72,26 +81,28 @@ export default function Home() {
           <button onClick={() => navigate("track")}>배송 조회</button>
           <button onClick={() => navigate("admin")}>관리자 데모</button>
         </nav>
-        <div className="headerActions"><button aria-label="검색" onClick={() => navigate("shop")}>⌕</button><button aria-label="찜">♡<b>{liked.length}</b></button><button className="cartBtn" onClick={() => document.getElementById("cart")?.scrollIntoView({ behavior: "smooth" })}>장바구니 <b>{cart.length}</b></button></div>
       </header>
 
       {view === "home" && <>
+        <section className="quickCategories" aria-label="빠른 카테고리">
+          {[["⌂","차박 입문"],["▰","텐트·타프"],["☾","수면"],["♨","취사"],["▣","수납"],["✦","조명"],["♧","퍼니처"],["☀","계절용품"]].map(([icon,label])=><button key={label} onClick={()=>navigate("shop")}><span>{icon}</span>{label}</button>)}
+        </section>
         <section className="hero">
-          <img src="/ocean-hero.png" alt="고요한 숲과 호숫가의 오션캠핑 차박 사이트" />
+          <Image src="/ocean-hero.png" alt="고요한 숲과 호숫가의 오션캠핑 차박 사이트" fill priority sizes="(max-width: 767px) 100vw, 1068px" />
           <div className="heroShade" />
           <div className="heroCopy">
             <span className="eyebrow">CAR CAMPING CURATION</span>
             <h1>이번 주말,<br />무엇을 살지 말고<br /><em>어떻게 쉴지</em> 고르세요.</h1>
             <p>차종·인원·계절만 알려주시면 실패 없는 차박 장비를 3분 안에 맞춰드립니다.</p>
             <div className="heroBtns"><button className="primary" onClick={() => setQuiz(true)}>내 차박 세트 찾기 <span>→</span></button><button className="ghost" onClick={() => navigate("shop")}>베스트 상품 보기</button></div>
-            <div className="heroProof"><span>✓ 30일 무료 반품</span><span>✓ 장비 상담 10년+</span><span>✓ 누적 후기 8,420건</span></div>
+            <div className="heroProof"><span>✓ 미사용 제품 30일 반품</span><span>✓ 차종별 호환 안내</span><span>✓ 세트 자유 편집</span></div>
           </div>
-          <div className="heroRating"><b>4.9</b><span>★★★★★<small>구매 고객 만족도</small></span></div>
+          <div className="heroRating"><b>3</b><span>STEP<small>회원가입 없는 맞춤 추천</small></span></div>
         </section>
 
         <section className="trustStrip">
-          <div><b>42,800+</b><span>누적 주문</span></div><div><b>96.4%</b><span>추천 세트 만족도</span></div><div><b>4.9 / 5</b><span>실구매 리뷰 평점</span></div><div><b>평균 38초</b><span>상담 첫 응답</span></div>
-          <p>※ 현재 화면의 수치는 프로토타입용 예시 데이터입니다.</p>
+          <div><b>18가지</b><span>입고 전 검수 항목</span></div><div><b>30일</b><span>미사용 제품 반품</span></div><div><b>1년</b><span>기본 무상 A/S</span></div><div><b>5년</b><span>주요 부품 보유 목표</span></div>
+          <p>※ 프로토타입 정책 예시이며 실제 운영 전 약관과 검수 체계 확정이 필요합니다.</p>
         </section>
 
         <section className="problem">
@@ -151,5 +162,5 @@ function ProductSection({products, liked, setLiked, addCart, onMore}:{products:P
 }
 
 function ProductGrid({list, liked, setLiked, addCart}:{list:Product[];liked:number[];setLiked:(v:number[])=>void;addCart:(id:number)=>void}) {
-  return <div className="productGrid">{list.map(p=><article className="productCard" key={p.id}><div className="productPhoto" style={{backgroundPosition:p.pos}}><span>{p.tag}</span><button aria-label={`${p.name} 찜하기`} onClick={()=>setLiked(liked.includes(p.id)?liked.filter(x=>x!==p.id):[...liked,p.id])}>{liked.includes(p.id)?"♥":"♡"}</button></div><small>{p.category}</small><h3>{p.name}</h3><div className="stars">★ {p.rating} <span>({p.reviews})</span></div><div className="price"><b>{won(p.price)}</b><del>{won(p.old)}</del></div><button className="addBtn" onClick={()=>addCart(p.id)}>장바구니 담기</button></article>)}</div>
+  return <div className="productGrid">{list.map(p=>{const discount=Math.round((1-p.price/p.old)*100);return <article className="productCard" key={p.id}><div className="productPhoto" style={{backgroundPosition:p.pos}}><span>{p.tag}</span><button aria-label={`${p.name} 찜하기`} aria-pressed={liked.includes(p.id)} onClick={()=>setLiked(liked.includes(p.id)?liked.filter(x=>x!==p.id):[...liked,p.id])}>{liked.includes(p.id)?"♥":"♡"}</button></div><div className="productInfo"><small>{p.category}</small><h3>{p.name}</h3><div className="price"><strong>{discount}%</strong><b>{won(p.price)}</b><del>{won(p.old)}</del></div><div className="delivery">빠른출발 · 내일 도착 예정</div><div className="stars">★ {p.rating} <span>({p.reviews})</span></div><button className="addBtn" onClick={()=>addCart(p.id)}>장바구니 담기</button></div></article>})}</div>
 }
